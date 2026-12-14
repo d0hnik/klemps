@@ -63,3 +63,4 @@ Thumbs.db
 
 # Rust
 target/
+/api/supabase-ca.crt
