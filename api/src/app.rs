@@ -6,6 +6,7 @@ use actix_web::{
     error::JsonPayloadError,
     web::{Data, JsonConfig, PathConfig, QueryConfig, ServiceConfig, scope, to},
 };
+use sqlx::PgPool;
 
 use crate::{
     config::{Config, RateLimitSettings},
@@ -23,13 +24,15 @@ use crate::{
 
 pub const MAX_JSON_BYTES: usize = 64 * 1024;
 
-pub fn create_server(listener: TcpListener, config: Config) -> io::Result<Server> {
+pub fn create_server(listener: TcpListener, config: Config, pool: PgPool) -> io::Result<Server> {
     let services = Data::new(Services::new());
+    let pool = Data::new(pool);
     let limiter_store = new_store();
 
     Ok(HttpServer::new(move || {
         App::new()
             .app_data(services.clone())
+            .app_data(pool.clone())
             .app_data(json_config())
             .app_data(query_config())
             .app_data(path_config())
