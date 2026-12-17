@@ -11,4 +11,5 @@ pub mod health;
 pub mod ids;
 pub mod player;
 pub mod round_type;
+pub mod user;
 pub mod validation;

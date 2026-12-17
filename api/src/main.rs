@@ -9,10 +9,10 @@ use std::{
 
 #[actix_web::main]
 async fn main() -> io::Result<()> {
-    init_from_env(Env::default().default_filter_or("info"));
-
     #[cfg(debug_assertions)]
     dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/.env")).ok();
+
+    init_from_env(Env::default().default_filter_or("info"));
 
     let config = Config::from_env();
 
