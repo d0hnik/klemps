@@ -1269,6 +1269,7 @@ dependencies = [
  "actix-cors",
  "actix-web",
  "actix-web-ratelimit",
+ "dotenvy",
  "env_logger",
  "log",
  "rand 0.10.3",

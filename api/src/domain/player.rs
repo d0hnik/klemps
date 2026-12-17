@@ -18,8 +18,8 @@ impl GamePlayer {
         }
     }
 
-    pub fn user_id(&self) -> &UserId {
-        &self.user_id
+    pub fn user_id(&self) -> UserId {
+        self.user_id
     }
 
     pub fn set_hand(&mut self, hand: Vec<Card>) {

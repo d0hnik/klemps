@@ -11,6 +11,9 @@ use std::{
 async fn main() -> io::Result<()> {
     init_from_env(Env::default().default_filter_or("info"));
 
+    #[cfg(debug_assertions)]
+    dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/.env")).ok();
+
     let config = Config::from_env();
 
     let pool = PgPoolOptions::new()

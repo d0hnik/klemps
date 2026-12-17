@@ -9,7 +9,7 @@ use crate::domain::{
     ids::UserId,
 };
 
-pub fn validate_adding_player_to_game(game: &Game, user_id: &UserId) -> Result<(), GameError> {
+pub fn validate_adding_player_to_game(game: &Game, user_id: UserId) -> Result<(), GameError> {
     if game.get_game_state() != &GameState::Lobby {
         return Err(GameError::NotInLobby);
     }
@@ -49,7 +49,7 @@ pub fn validate_make_guess(game: &Game, caller_user_id: &UserId) -> Result<(), G
 
     let current_player = game.get_current_player()?;
 
-    if current_player.user_id() != caller_user_id {
+    if current_player.user_id() != *caller_user_id {
         return Err(GameError::NotYourTurn);
     }
 
@@ -58,7 +58,7 @@ pub fn validate_make_guess(game: &Game, caller_user_id: &UserId) -> Result<(), G
 
 pub fn validate_assign_drinks(
     game: &Game,
-    caller_user_id: &UserId,
+    caller_user_id: UserId,
     allocations: &[DrinkAllocation],
 ) -> Result<u16, GameError> {
     if allocations.is_empty() {
@@ -77,7 +77,7 @@ pub fn validate_assign_drinks(
 
     let caller_in_allocations = allocations
         .iter()
-        .all(|allocation| &allocation.user_id == caller_user_id);
+        .any(|allocation| allocation.user_id == caller_user_id);
 
     if caller_in_allocations {
         return Err(GameError::CallerInDrinkAllocations);
@@ -86,7 +86,7 @@ pub fn validate_assign_drinks(
     let all_players_exist = allocations.iter().all(|allocation| {
         game.get_players()
             .iter()
-            .any(|player| player.user_id() == &allocation.user_id)
+            .any(|player| player.user_id() == allocation.user_id)
     });
 
     if !all_players_exist {
