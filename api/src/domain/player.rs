@@ -1,40 +1,29 @@
-use crate::domain::{
-    card::Card,
-    ids::{GuestId, UserId},
-};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum PlayerIdentity {
-    Guest(GuestId),
-    User(UserId),
-}
+use crate::domain::{card::Card, ids::UserId};
 
 #[derive(PartialEq, Debug, Clone, Eq)]
 pub struct GamePlayer {
-    identity: PlayerIdentity,
-    name: String,
+    user_id: UserId,
     hand: Vec<Card>,
     drinks_given: u16,
     drinks_taken: u16,
 }
 
 impl GamePlayer {
-    pub fn new(identity: PlayerIdentity, name: String) -> Self {
+    pub fn new(user_id: UserId) -> Self {
         GamePlayer {
-            identity,
-            name,
+            user_id,
             hand: vec![],
             drinks_given: 0,
             drinks_taken: 0,
         }
     }
 
-    pub fn set_hand(&mut self, hand: Vec<Card>) {
-        self.hand = hand
+    pub fn user_id(&self) -> &UserId {
+        &self.user_id
     }
 
-    pub fn identity(&self) -> &PlayerIdentity {
-        &self.identity
+    pub fn set_hand(&mut self, hand: Vec<Card>) {
+        self.hand = hand
     }
 
     pub fn hand(&self) -> &[Card] {

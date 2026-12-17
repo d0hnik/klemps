@@ -6,10 +6,10 @@ use crate::domain::{
     error::GameError,
     game::Game,
     game_state::GameState,
-    player::{GamePlayer, PlayerIdentity},
+    ids::UserId,
 };
 
-pub fn validate_adding_player_to_game(game: &Game, player: &GamePlayer) -> Result<(), GameError> {
+pub fn validate_adding_player_to_game(game: &Game, user_id: &UserId) -> Result<(), GameError> {
     if game.get_game_state() != &GameState::Lobby {
         return Err(GameError::NotInLobby);
     }
@@ -17,7 +17,7 @@ pub fn validate_adding_player_to_game(game: &Game, player: &GamePlayer) -> Resul
     let already_joined = game
         .get_players()
         .iter()
-        .any(|existing| existing.identity() == player.identity());
+        .any(|existing| existing.user_id() == user_id);
 
     if already_joined {
         return Err(GameError::DuplicatePlayer);
@@ -42,14 +42,14 @@ pub fn validate_start_game(game: &Game) -> Result<(), GameError> {
     Ok(())
 }
 
-pub fn validate_make_guess(game: &Game, caller: &PlayerIdentity) -> Result<(), GameError> {
+pub fn validate_make_guess(game: &Game, caller_user_id: &UserId) -> Result<(), GameError> {
     if game.get_game_state() != &GameState::GameInProgress {
         return Err(GameError::InvalidGameStateToMakeAGuess);
     }
 
     let current_player = game.get_current_player()?;
 
-    if current_player.identity() != caller {
+    if current_player.user_id() != caller_user_id {
         return Err(GameError::NotYourTurn);
     }
 
@@ -58,7 +58,7 @@ pub fn validate_make_guess(game: &Game, caller: &PlayerIdentity) -> Result<(), G
 
 pub fn validate_assign_drinks(
     game: &Game,
-    caller: &PlayerIdentity,
+    caller_user_id: &UserId,
     allocations: &[DrinkAllocation],
 ) -> Result<u16, GameError> {
     if allocations.is_empty() {
@@ -71,13 +71,13 @@ pub fn validate_assign_drinks(
 
     let current_player = game.get_current_player()?;
 
-    if current_player.identity() != caller {
+    if current_player.user_id() != caller_user_id {
         return Err(GameError::NotYourTurn);
     }
 
     let caller_in_allocations = allocations
         .iter()
-        .all(|allocation| &allocation.recipient == caller);
+        .all(|allocation| &allocation.user_id == caller_user_id);
 
     if caller_in_allocations {
         return Err(GameError::CallerInDrinkAllocations);
@@ -86,7 +86,7 @@ pub fn validate_assign_drinks(
     let all_players_exist = allocations.iter().all(|allocation| {
         game.get_players()
             .iter()
-            .any(|player| player.identity() == &allocation.recipient)
+            .any(|player| player.user_id() == &allocation.user_id)
     });
 
     if !all_players_exist {
@@ -97,13 +97,13 @@ pub fn validate_assign_drinks(
 
     let has_duplicates = allocations
         .iter()
-        .any(|allocation| !seen.insert(allocation.recipient));
+        .any(|allocation| !seen.insert(allocation.user_id));
 
     if has_duplicates {
         return Err(GameError::DuplicateDrinkAllocation);
     }
 
-    let mut total = 0u16;
+    let mut total: u16 = 0;
 
     for allocation in allocations {
         total = total

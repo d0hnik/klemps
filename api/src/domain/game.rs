@@ -7,8 +7,8 @@ use crate::domain::{
     error::GameError,
     game_state::GameState,
     guess::{Guess, evaluate_guess},
-    ids::GameId,
-    player::{GamePlayer, PlayerIdentity},
+    ids::{GameId, UserId},
+    player::GamePlayer,
     round_type::RoundType,
     validation::{
         validate_adding_player_to_game, validate_assign_drinks, validate_make_guess,
@@ -50,10 +50,6 @@ impl Game {
         &self.players
     }
 
-    pub fn get_players_identities(&self) -> Vec<&PlayerIdentity> {
-        self.get_players().iter().map(|p| p.identity()).collect()
-    }
-
     pub fn get_current_player_index(&self) -> &usize {
         &self.current_player_index
     }
@@ -87,10 +83,10 @@ impl Game {
             .ok_or(GameError::PlayerNotFound)
     }
 
-    fn get_player_mut(&mut self, identity: &PlayerIdentity) -> Result<&mut GamePlayer, GameError> {
+    fn get_player_mut(&mut self, user_id: &UserId) -> Result<&mut GamePlayer, GameError> {
         self.players
             .iter_mut()
-            .find(|player| player.identity() == identity)
+            .find(|player| player.user_id() == user_id)
             .ok_or(GameError::PlayerNotFound)
     }
 
@@ -104,7 +100,7 @@ impl Game {
     }
 
     pub fn add_player(&mut self, player: GamePlayer) -> Result<(), GameError> {
-        validate_adding_player_to_game(self, &player)?;
+        validate_adding_player_to_game(self, &player.user_id())?;
 
         self.players.push(player);
 
@@ -121,12 +117,8 @@ impl Game {
         Ok(())
     }
 
-    pub fn make_a_guess(
-        &mut self,
-        identity: &PlayerIdentity,
-        guess: Guess,
-    ) -> Result<bool, GameError> {
-        validate_make_guess(self, identity)?;
+    pub fn make_a_guess(&mut self, user_id: &UserId, guess: Guess) -> Result<bool, GameError> {
+        validate_make_guess(self, user_id)?;
 
         let guess_result = evaluate_guess(
             self.get_current_round_type(),
@@ -171,17 +163,17 @@ impl Game {
 
     pub fn assign_drinks(
         &mut self,
-        actor: PlayerIdentity,
+        user_id: UserId,
         allocations: &[DrinkAllocation],
     ) -> Result<(), GameError> {
-        let total = validate_assign_drinks(self, &actor, allocations)?;
+        let total = validate_assign_drinks(self, &user_id, allocations)?;
 
         let mutable_current_player = self.get_current_player_mut()?;
 
         mutable_current_player.add_drinks_given(total);
 
         for allocation in allocations {
-            let player_mut = self.get_player_mut(&allocation.recipient)?;
+            let player_mut = self.get_player_mut(&allocation.user_id)?;
 
             player_mut.add_drinks_taken(allocation.amount);
         }
@@ -204,8 +196,6 @@ mod tests {
     use crate::domain::{
         card::{Card, CardColor},
         constants::{MAX_PLAYERS, MIN_PLAYERS},
-        ids::GuestId,
-        player::PlayerIdentity,
     };
 
     fn create_game() -> Game {
@@ -218,19 +208,15 @@ mod tests {
         )
     }
 
-    fn player(id: Uuid, name: &str) -> GamePlayer {
-        GamePlayer::new(
-            PlayerIdentity::Guest(GuestId::from_uuid(id)),
-            name.to_string(),
-        )
+    fn player(id: Uuid) -> GamePlayer {
+        GamePlayer::new(UserId::from_uuid(id))
     }
 
     fn game_with_players(count: usize) -> Game {
         let mut game = create_game();
 
-        for i in 0..count {
-            game.add_player(player(Uuid::new_v4(), &format!("Player {i}")))
-                .unwrap();
+        for _ in 0..count {
+            game.add_player(player(Uuid::new_v4())).unwrap();
         }
 
         game
@@ -267,7 +253,7 @@ mod tests {
 
     fn allocation(game: &Game, player_index: usize, amount: u16) -> DrinkAllocation {
         DrinkAllocation {
-            recipient: *game.players[player_index].identity(),
+            user_id: *game.players[player_index].user_id(),
             amount,
         }
     }
@@ -300,25 +286,25 @@ mod tests {
     }
 
     #[test]
-    fn duplicate_identities_are_rejected_even_with_different_names() {
+    fn duplicate_identities_are_rejected() {
         let mut game = create_game();
 
         let id = Uuid::new_v4();
 
-        game.add_player(player(id, "Alice")).unwrap();
+        game.add_player(player(id)).unwrap();
 
-        let result = game.add_player(player(id, "Bob"));
+        let result = game.add_player(player(id));
 
         assert!(matches!(result, Err(GameError::DuplicatePlayer)));
         assert_eq!(game.players.len(), 1);
-        assert_eq!(game.players[0].identity(), player(id, "Alice").identity());
+        assert_eq!(game.players[0].user_id(), player(id).user_id());
     }
 
     #[test]
     fn eighth_player_is_rejected() {
         let mut game = game_with_players(MAX_PLAYERS);
 
-        let result = game.add_player(player(Uuid::new_v4(), "Eighth Player"));
+        let result = game.add_player(player(Uuid::new_v4()));
 
         assert!(matches!(result, Err(GameError::TooManyPlayers)));
         assert_eq!(game.players.len(), MAX_PLAYERS);
@@ -331,7 +317,7 @@ mod tests {
         game.start().unwrap();
 
         assert!(matches!(
-            game.add_player(player(Uuid::new_v4(), "Late Player")),
+            game.add_player(player(Uuid::new_v4())),
             Err(GameError::NotInLobby)
         ));
 
@@ -389,12 +375,14 @@ mod tests {
     #[test]
     fn wrong_guess_advances_to_next_player() {
         let mut game = game_with_players(3);
+
         game.start().unwrap();
 
-        let identity = *game.get_current_player().unwrap().identity();
+        let current_player_user_id = *game.get_current_player().unwrap().user_id();
+
         let guess = wrong_color_guess(&game);
 
-        let result = game.make_a_guess(&identity, guess);
+        let result = game.make_a_guess(&current_player_user_id, guess);
 
         assert!(matches!(result, Ok(false)));
         assert_eq!(game.current_player_index, 1);
@@ -405,14 +393,16 @@ mod tests {
     #[test]
     fn last_player_advances_to_next_round() {
         let mut game = game_with_players(3);
+
         game.start().unwrap();
 
         game.current_player_index = 2;
 
-        let identity = *game.get_current_player().unwrap().identity();
+        let current_player_user_id = *game.get_current_player().unwrap().user_id();
+
         let guess = wrong_color_guess(&game);
 
-        let result = game.make_a_guess(&identity, guess);
+        let result = game.make_a_guess(&current_player_user_id, guess);
 
         assert!(matches!(result, Ok(false)));
         assert_eq!(game.current_player_index, 0);
@@ -463,11 +453,11 @@ mod tests {
         let mut game = game_with_players(2);
         game.start().unwrap();
 
-        let previous_identity = *game.get_current_player().unwrap().identity();
+        let previous_user_id = *game.get_current_player().unwrap().user_id();
         let guess = wrong_color_guess(&game);
 
         assert!(matches!(
-            game.make_a_guess(&previous_identity, guess),
+            game.make_a_guess(&previous_user_id, guess),
             Ok(false)
         ));
 
@@ -475,7 +465,7 @@ mod tests {
 
         let drinks_before = game.players[0].drinks_taken();
 
-        let result = game.make_a_guess(&previous_identity, Guess::Color(CardColor::Red));
+        let result = game.make_a_guess(&previous_user_id, Guess::Color(CardColor::Red));
 
         assert!(matches!(result, Err(GameError::NotYourTurn)));
 
@@ -489,10 +479,10 @@ mod tests {
     fn assigning_full_budget_to_one_recipient() {
         let mut game = ready_for_allocation(3, RoundType::Suit);
 
-        let actor = *game.players[0].identity();
+        let user_id = *game.players[0].user_id();
         let allocations = [allocation(&game, 1, 4)];
 
-        assert!(game.assign_drinks(actor, &allocations).is_ok());
+        assert!(game.assign_drinks(user_id, &allocations).is_ok());
 
         assert_eq!(game.players[0].drinks_given(), 4);
         assert_eq!(game.players[1].drinks_taken(), 4);
@@ -506,11 +496,11 @@ mod tests {
     fn splitting_budget_between_recipients() {
         let mut game = ready_for_allocation(3, RoundType::Suit);
 
-        let actor = *game.players[0].identity();
+        let user_id = *game.players[0].user_id();
 
         let allocations = [allocation(&game, 1, 1), allocation(&game, 2, 3)];
 
-        assert!(game.assign_drinks(actor, &allocations).is_ok());
+        assert!(game.assign_drinks(user_id, &allocations).is_ok());
 
         assert_eq!(game.players[0].drinks_given(), 4);
         assert_eq!(game.players[1].drinks_taken(), 1);
@@ -524,8 +514,8 @@ mod tests {
         let mut game = game_with_players(3);
         game.start().unwrap();
 
-        let actor = *game.players[0].identity();
-        let wrong_actor = *game.players[1].identity();
+        let actor = *game.players[0].user_id();
+        let wrong_actor = *game.players[1].user_id();
 
         let allocations = [allocation(&game, 1, 1)];
 
@@ -546,12 +536,12 @@ mod tests {
     fn rejects_unknown_recipients_and_duplicates() {
         let mut game = ready_for_allocation(3, RoundType::Suit);
 
-        let actor = *game.players[0].identity();
+        let actor = *game.players[0].user_id();
 
-        let unknown_identity = *player(Uuid::new_v4(), "Unknown").identity();
+        let unknown_user_id = *player(Uuid::new_v4()).user_id();
 
         let unknown_allocations = [DrinkAllocation {
-            recipient: unknown_identity,
+            user_id: unknown_user_id,
             amount: 4,
         }];
 
@@ -572,7 +562,7 @@ mod tests {
     fn rejects_invalid_allocation_totals() {
         let mut game = ready_for_allocation(3, RoundType::Suit);
 
-        let actor = *game.players[0].identity();
+        let actor = *game.players[0].user_id();
 
         let cases = [
             (
@@ -607,7 +597,7 @@ mod tests {
     fn rejected_allocations_preserve_game_state() {
         let mut game = ready_for_allocation(3, RoundType::Suit);
 
-        let actor = *game.players[0].identity();
+        let actor = *game.players[0].user_id();
 
         let original_given: Vec<_> = game.players.iter().map(|p| p.drinks_given()).collect();
 
@@ -644,7 +634,7 @@ mod tests {
     fn repeated_submission_is_rejected() {
         let mut game = ready_for_allocation(3, RoundType::Suit);
 
-        let actor = *game.players[0].identity();
+        let actor = *game.players[0].user_id();
         let allocations = [allocation(&game, 1, 4)];
 
         game.assign_drinks(actor, &allocations).unwrap();
@@ -668,7 +658,7 @@ mod tests {
 
         game.current_player_index = game.players.len() - 1;
 
-        let actor = *game.players[2].identity();
+        let actor = *game.players[2].user_id();
         let allocations = [allocation(&game, 0, 4)];
 
         assert!(game.assign_drinks(actor, &allocations).is_ok());
