@@ -3,10 +3,10 @@ use actix_web::{
     web::{self, Data, Json},
 };
 
-use crate::{dto::health::HealthResponse, state::Resources};
+use crate::{dto::health::HealthResponse, state::Services};
 
-async fn check(resources: Data<Resources>) -> Json<HealthResponse> {
-    Json(resources.services().health_service.check())
+async fn check(services: Data<Services>) -> Json<HealthResponse> {
+    Json(services.health.check())
 }
 
 pub fn health_routes() -> Scope {
