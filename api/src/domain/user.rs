@@ -39,7 +39,7 @@ impl User {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Username(String);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
