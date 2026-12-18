@@ -29,3 +29,12 @@ make lint-api
 ```
 
 Run make types to regenerate client/src/api/generated/types.ts after changing Rust API types. CI checks the generated file with make check-types.
+
+### User database tests
+
+Run `make test-api` for the conversion and closed-pool tests. To also exercise the
+SQL queries, run `bash api/tests/run-db.sh` from the repository root as a non-root
+user with PostgreSQL's `initdb`, `pg_ctl` and `psql` on your PATH. The script starts
+a temporary PostgreSQL cluster on a private Unix socket, supplies a minimal
+Supabase Auth schema, applies the real migrations and removes the cluster on exit.
+It ignores `DATABASE_URL` and needs no Supabase credentials.

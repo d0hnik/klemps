@@ -71,3 +71,44 @@ pub async fn update_profile(
 
     User::try_from(row)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(username: &str, avatar_id: i16) -> UserRow {
+        UserRow {
+            id: Uuid::from_u128(42),
+            username: username.to_owned(),
+            avatar_id,
+        }
+    }
+
+    #[test]
+    fn converts_all_profile_fields() {
+        let user = User::try_from(row("Guest_42", 3)).unwrap();
+        assert_eq!(user.user_id(), UserId::from_uuid(Uuid::from_u128(42)));
+        assert_eq!(user.username().as_str(), "Guest_42");
+        assert_eq!(user.avatar_id().value(), 3);
+    }
+
+    #[test]
+    fn rejects_invalid_stored_username() {
+        assert_eq!(
+            User::try_from(row("bad name", 1)),
+            Err(DbError::InvalidStoredData)
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_stored_avatar() {
+        // Both -255 and 257 would wrap to the valid ID 1 with an unchecked cast.
+        for id in [-255, -1, 0, 5, 256, 257] {
+            assert_eq!(
+                User::try_from(row("Guest_42", id)),
+                Err(DbError::InvalidStoredData),
+                "avatar ID {id}"
+            );
+        }
+    }
+}
