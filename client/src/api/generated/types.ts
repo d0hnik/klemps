@@ -38,3 +38,14 @@ export interface HealthResponse {
 	status: string;
 }
 
+export interface UpdateProfileRequest {
+	username?: string;
+	avatar_id?: number;
+}
+
+export interface UserDTO {
+	user_id: UserId;
+	avatar_id: number;
+	username: string;
+}
+

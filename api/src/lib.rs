@@ -1,5 +1,6 @@
 pub mod app;
 pub mod config;
+pub mod db;
 pub mod domain;
 pub mod dto;
 pub mod error;
