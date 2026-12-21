@@ -6,5 +6,6 @@ pub mod dto;
 pub mod error;
 pub mod middleware;
 pub mod resources;
+pub mod responses;
 pub mod routes;
 pub mod services;

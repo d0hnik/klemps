@@ -1,14 +1,15 @@
 use actix_web::{
-    Scope,
-    web::{self, Data, Json},
+    Scope, get,
+    web::{Data, scope},
 };
 
 use crate::{dto::health::HealthResponse, resources::Resources};
 
-async fn check(resources: Data<Resources>) -> Json<HealthResponse> {
-    Json(resources.services.health.check())
+#[get("/health")]
+async fn check(resources: Data<Resources>) -> HealthResponse {
+    resources.services.health.check()
 }
 
 pub fn health_routes() -> Scope {
-    web::scope("").service(web::resource("/health").route(web::get().to(check)))
+    scope("").service(check)
 }
