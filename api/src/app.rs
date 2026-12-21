@@ -18,19 +18,19 @@ use crate::{
         logger,
         rate_limit::{SharedStore, new_store, rate_limit},
     },
+    resources::Resources,
     routes::health::health_routes,
-    state::Services,
 };
 
 pub const MAX_JSON_BYTES: usize = 64 * 1024;
 
 pub fn create_server(listener: TcpListener, config: Config, pool: PgPool) -> io::Result<Server> {
-    let services = Data::new(Services::new(pool));
+    let resources = Data::new(Resources::new(pool, config.clone()));
     let limiter_store = new_store();
 
     Ok(HttpServer::new(move || {
         App::new()
-            .app_data(services.clone())
+            .app_data(resources.clone())
             .app_data(json_config())
             .app_data(query_config())
             .app_data(path_config())
