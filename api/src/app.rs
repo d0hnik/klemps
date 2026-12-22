@@ -25,7 +25,7 @@ use crate::{
 pub const MAX_JSON_BYTES: usize = 64 * 1024;
 
 pub fn create_server(listener: TcpListener, config: Config, pool: PgPool) -> io::Result<Server> {
-    let resources = Data::new(Resources::new(pool, config.clone()));
+    let resources = Data::new(Resources::new(pool, config.clone()).map_err(io::Error::other)?);
     let limiter_store = new_store();
 
     Ok(HttpServer::new(move || {

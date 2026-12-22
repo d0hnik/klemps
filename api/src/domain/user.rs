@@ -44,8 +44,11 @@ pub struct Username(String);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UsernameError {
+    #[error("Username is too short")]
     TooShort,
+    #[error("Username is too long")]
     TooLong,
+    #[error("Username contains invalid characters")]
     InvalidCharacters,
 }
 
