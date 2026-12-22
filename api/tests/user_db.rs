@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 mod common;
 
-use common::{create_user, test_pool};
+use common::create_user;
 
 async fn load(pool: &PgPool, id: UserId) -> User {
     find_by_id(pool, id)
@@ -22,10 +22,9 @@ async fn load(pool: &PgPool, id: UserId) -> User {
         .expect("profile missing")
 }
 
-#[actix_web::test]
+#[sqlx::test]
 #[ignore = "requires tests/run-db.sh"]
-async fn finds_profile_created_by_trigger() {
-    let pool = test_pool().await;
+async fn finds_profile_created_by_trigger(pool: PgPool) {
     let id = create_user(&pool).await;
     let user = load(&pool, id).await;
     assert_eq!(user.user_id(), id);
@@ -33,10 +32,9 @@ async fn finds_profile_created_by_trigger() {
     assert_eq!(user.avatar_id().value(), 1);
 }
 
-#[actix_web::test]
+#[sqlx::test]
 #[ignore = "requires tests/run-db.sh"]
-async fn missing_profile_returns_none_on_lookup_and_not_found_on_update() {
-    let pool = test_pool().await;
+async fn missing_profile_returns_none_on_lookup_and_not_found_on_update(pool: PgPool) {
     let id = UserId::from_uuid(Uuid::new_v4());
     assert_eq!(find_by_id(&pool, id).await, Ok(None));
     assert_eq!(
@@ -45,10 +43,9 @@ async fn missing_profile_returns_none_on_lookup_and_not_found_on_update() {
     );
 }
 
-#[actix_web::test]
+#[sqlx::test]
 #[ignore = "requires tests/run-db.sh"]
-async fn partial_updates_preserve_omitted_fields_and_other_users() {
-    let pool = test_pool().await;
+async fn partial_updates_preserve_omitted_fields_and_other_users(pool: PgPool) {
     let id = create_user(&pool).await;
     let other_id = create_user(&pool).await;
     let other = load(&pool, other_id).await;
@@ -68,10 +65,9 @@ async fn partial_updates_preserve_omitted_fields_and_other_users() {
     assert_eq!(load(&pool, other_id).await, other);
 }
 
-#[actix_web::test]
+#[sqlx::test]
 #[ignore = "requires tests/run-db.sh"]
-async fn updates_both_fields_and_returns_the_persisted_user() {
-    let pool = test_pool().await;
+async fn updates_both_fields_and_returns_the_persisted_user(pool: PgPool) {
     let id = create_user(&pool).await;
     let name = Username::new("Both_Fields".to_owned()).unwrap();
     let avatar = AvatarId::new(4).unwrap();
@@ -82,10 +78,9 @@ async fn updates_both_fields_and_returns_the_persisted_user() {
     assert_eq!(load(&pool, id).await, updated);
 }
 
-#[actix_web::test]
+#[sqlx::test]
 #[ignore = "requires tests/run-db.sh"]
-async fn case_insensitive_conflict_leaves_both_fields_unchanged() {
-    let pool = test_pool().await;
+async fn case_insensitive_conflict_leaves_both_fields_unchanged(pool: PgPool) {
     let owner = create_user(&pool).await;
     let id = create_user(&pool).await;
     let before = load(&pool, id).await;

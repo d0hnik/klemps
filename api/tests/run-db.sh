@@ -46,15 +46,14 @@ psql_test() {
         -p 5432 -U klemps_test -d postgres "$@"
 }
 
-psql_test <<'SQL'
+# Roles are cluster-wide; each SQLx test database inherits template1.
+psql_test -d template1 <<'SQL'
 CREATE ROLE anon;
 CREATE ROLE authenticated;
 CREATE SCHEMA auth;
 CREATE TABLE auth.users (id UUID PRIMARY KEY, is_anonymous BOOLEAN NOT NULL);
 SQL
 
-for migration in migrations/*.up.sql; do
-    psql_test -f "$migration"
-done
-
+# SQLx creates a database for each test and applies the application migrations.
+export DATABASE_URL="postgresql://klemps_test@localhost/postgres?host=$KLEMPS_TEST_SOCKET"
 cargo test --locked --test user_db --test services -- --ignored
