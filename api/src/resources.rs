@@ -17,7 +17,7 @@ impl Resources {
     pub fn new(pool: PgPool, config: Config) -> Result<Self, AuthError> {
         let auth_config = JwtVerifier::new(&config.auth_config)?;
         Ok(Self {
-            services: Services::new(),
+            services: Services::new(pool.clone()),
             pool,
             config,
             auth: auth_config,

@@ -1,29 +1,29 @@
-use actix_web::Resource;
+use sqlx::PgPool;
 
-use crate::{domain::health::HealthStatus, dto::health::HealthResponse, error::ApiError};
+use crate::{
+    domain::ids::UserId,
+    dto::user::{UpdateProfileRequest, UserDTO},
+    error::ApiError,
+};
 
-#[derive(Default)]
-pub struct UserService;
+pub struct UserService {
+    pub pool: PgPool,
+}
 
 impl UserService {
-    pub fn new() -> Self {
-        Self
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
     }
 
-    pub async fn get_current_user(
-        &self,
-        resources: Data<Resources>,
-        user_id: UserId,
-    ) -> Result<User, ApiError> {
+    pub async fn get_current_user(&self, user_id: UserId) -> Result<UserDTO, ApiError> {
         todo!();
     }
 
     pub async fn update_profile(
         &self,
-        resources: Data<Resources>,
         user_id: UserId,
         request: UpdateProfileRequest,
-    ) -> Result<User, ApiError> {
+    ) -> Result<UserDTO, ApiError> {
         todo!();
     }
 }

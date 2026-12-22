@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 use crate::domain::ids::UserId;
 
@@ -42,7 +43,7 @@ impl User {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Username(String);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum UsernameError {
     #[error("Username is too short")]
     TooShort,
@@ -80,7 +81,8 @@ impl Username {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct AvatarId(u8);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("Invalid avatar ID: {0}")]
 pub struct InvalidAvatarId(pub u8);
 
 impl AvatarId {

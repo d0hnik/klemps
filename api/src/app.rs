@@ -10,7 +10,6 @@ use sqlx::PgPool;
 
 use crate::{
     config::{Config, RateLimitSettings},
-    dto::error::ErrorCode,
     error::ApiError,
     middleware::{
         cors::cors,
@@ -63,26 +62,24 @@ pub fn configure_routes(
 pub fn json_config() -> JsonConfig {
     JsonConfig::default()
         .limit(MAX_JSON_BYTES)
-        .error_handler(|err, _request| {
-            let code = match err {
+        .error_handler(|err, _| {
+            match err {
                 JsonPayloadError::Overflow { .. }
-                | JsonPayloadError::OverflowKnownLength { .. } => ErrorCode::PayloadTooLarge,
-                _ => ErrorCode::InvalidRequest,
-            };
-            ApiError::new(code).into()
+                | JsonPayloadError::OverflowKnownLength { .. } => ApiError::PayloadTooLarge,
+                _ => ApiError::InvalidRequest,
+            }
+            .into()
         })
 }
 
-pub fn query_config() -> QueryConfig {
-    QueryConfig::default()
-        .error_handler(|_err, _request| ApiError::new(ErrorCode::InvalidRequest).into())
-}
-
 pub fn path_config() -> PathConfig {
-    PathConfig::default()
-        .error_handler(|_err, _request| ApiError::new(ErrorCode::InvalidRequest).into())
+    PathConfig::default().error_handler(|_, _| ApiError::InvalidRequest.into())
 }
 
 pub async fn not_found() -> HttpResponse {
-    ApiError::new(ErrorCode::NotFound).error_response()
+    ApiError::NotFound("Endpoint".into()).error_response()
+}
+
+pub fn query_config() -> QueryConfig {
+    QueryConfig::default().error_handler(|_, _| ApiError::InvalidRequest.into())
 }
