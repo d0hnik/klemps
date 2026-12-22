@@ -2,7 +2,11 @@ use actix_web::{HttpResponse, ResponseError, http::StatusCode};
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::domain::user::{InvalidAvatarId, UsernameError};
+use crate::{
+    auth::AuthError,
+    db::error::DbError,
+    domain::user::{InvalidAvatarId, UsernameError},
+};
 
 #[derive(Serialize)]
 struct ErrorResponse {
@@ -13,7 +17,7 @@ struct ErrorResponse {
 #[derive(Debug, Error)]
 pub enum ApiError {
     #[error("{0} not found")]
-    NotFound(String),
+    NotFound(&'static str),
     #[error("Username already taken")]
     UsernameTaken,
     #[error("Username error: {0}")]
@@ -26,6 +30,14 @@ pub enum ApiError {
     InvalidRequest,
     #[error("Rate limited")]
     RateLimited,
+    #[error("Conflict")]
+    Conflict,
+    #[error("InternalServerError")]
+    InternalServerError,
+    #[error("ServiceUnavailable")]
+    ServiceUnavailable,
+    #[error("Unauthorized")]
+    Unauthorized,
 }
 
 impl ApiError {
@@ -38,6 +50,10 @@ impl ApiError {
             ApiError::PayloadTooLarge => "PAYLOAD_TOO_LARGE",
             ApiError::InvalidRequest => "INVALID_REQUEST",
             ApiError::RateLimited => "RATE_LIMITED",
+            ApiError::Conflict => "CONFLICT",
+            ApiError::InternalServerError => "INTERNAL_SERVER_ERROR",
+            ApiError::ServiceUnavailable => "SERVICE_UNAVALAIBLE",
+            ApiError::Unauthorized => "UNAUTHORIZED",
         }
     }
 }
@@ -48,9 +64,13 @@ impl ResponseError for ApiError {
             ApiError::NotFound(_) => StatusCode::NOT_FOUND,
             ApiError::UsernameTaken => StatusCode::CONFLICT,
             ApiError::InvalidUsername(_) | ApiError::InvalidAvatar(_) => StatusCode::BAD_REQUEST,
-            ApiError::PayloadTooLarge => StatusCode::BAD_REQUEST,
+            ApiError::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             ApiError::InvalidRequest => StatusCode::BAD_REQUEST,
             ApiError::RateLimited => StatusCode::TOO_MANY_REQUESTS,
+            ApiError::Conflict => StatusCode::CONFLICT,
+            ApiError::InternalServerError => StatusCode::INTERNAL_SERVER_ERROR,
+            ApiError::ServiceUnavailable => StatusCode::SERVICE_UNAVAILABLE,
+            ApiError::Unauthorized => StatusCode::UNAUTHORIZED,
         }
     }
 
@@ -59,5 +79,27 @@ impl ResponseError for ApiError {
             code: self.code(),
             message: self.to_string(),
         })
+    }
+}
+
+impl From<DbError> for ApiError {
+    fn from(value: DbError) -> Self {
+        match value {
+            DbError::NotFound => ApiError::NotFound("Resource"),
+            DbError::Conflict => ApiError::Conflict,
+            DbError::InvalidStoredData => ApiError::InternalServerError,
+            DbError::DatabaseUnavailable => ApiError::ServiceUnavailable,
+            DbError::Unexpected => ApiError::InternalServerError,
+        }
+    }
+}
+
+impl From<AuthError> for ApiError {
+    fn from(value: AuthError) -> Self {
+        match value {
+            AuthError::InvalidToken | AuthError::UnknownSigningKey => ApiError::Unauthorized,
+            AuthError::FetchKeys(_) => ApiError::ServiceUnavailable,
+            AuthError::InvalidSigningKey => ApiError::InternalServerError,
+        }
     }
 }

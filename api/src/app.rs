@@ -75,7 +75,7 @@ pub fn path_config() -> PathConfig {
 }
 
 pub async fn not_found() -> HttpResponse {
-    ApiError::NotFound("Endpoint".into()).error_response()
+    ApiError::NotFound("Endpoint").error_response()
 }
 
 pub fn query_config() -> QueryConfig {
