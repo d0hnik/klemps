@@ -32,9 +32,9 @@ pub enum ApiError {
     RateLimited,
     #[error("Conflict")]
     Conflict,
-    #[error("InternalServerError")]
+    #[error("Internal server error")]
     InternalServerError,
-    #[error("ServiceUnavailable")]
+    #[error("Service temporarily unavailable")]
     ServiceUnavailable,
     #[error("Unauthorized")]
     Unauthorized,
@@ -52,7 +52,7 @@ impl ApiError {
             ApiError::RateLimited => "RATE_LIMITED",
             ApiError::Conflict => "CONFLICT",
             ApiError::InternalServerError => "INTERNAL_SERVER_ERROR",
-            ApiError::ServiceUnavailable => "SERVICE_UNAVALAIBLE",
+            ApiError::ServiceUnavailable => "SERVICE_UNAVAILABLE",
             ApiError::Unauthorized => "UNAUTHORIZED",
         }
     }

@@ -11,26 +11,9 @@ use klemps_api::{
 use sqlx::{PgPool, postgres::PgConnectOptions};
 use uuid::Uuid;
 
-async fn test_pool() -> PgPool {
-    let socket = std::env::var("KLEMPS_TEST_SOCKET").expect("run bash tests/run-db.sh");
-    let options = PgConnectOptions::new()
-        .socket(socket)
-        .port(5432)
-        .username("klemps_test")
-        .database("postgres");
-    PgPool::connect_with(options).await.unwrap()
-}
+mod common;
 
-// Exercise the real profile creation trigger. Each test owns distinct users.
-async fn create_user(pool: &PgPool) -> UserId {
-    let id = Uuid::new_v4();
-    sqlx::query("INSERT INTO auth.users (id, is_anonymous) VALUES ($1, true)")
-        .bind(id)
-        .execute(pool)
-        .await
-        .unwrap();
-    UserId::from_uuid(id)
-}
+use common::{create_user, test_pool};
 
 async fn load(pool: &PgPool, id: UserId) -> User {
     find_by_id(pool, id)

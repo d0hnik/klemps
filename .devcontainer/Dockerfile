@@ -19,3 +19,21 @@ RUN rustup component add rust-analyzer clippy rustfmt rust-src \
     && cargo fmt --version
 
 RUN cargo install --root /usr/local typeshare-cli --version 1.13.4 --locked
+
+RUN npm install -g @openai/codex \
+    && codex --version
+
+    # Install Starship
+RUN curl -fsSL https://starship.rs/install.sh | sh -s -- -y \
+    && echo 'eval "$(starship init bash)"' >> /root/.bashrc
+
+# Configure Starship
+COPY starship.toml /root/.config/starship.toml
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends postgresql \
+    && rm -rf /var/lib/apt/lists/*
+
+
+RUN ln -s /usr/lib/postgresql/*/bin/initdb /usr/local/bin/initdb \
+    && ln -s /usr/lib/postgresql/*/bin/pg_ctl /usr/local/bin/pg_ctl

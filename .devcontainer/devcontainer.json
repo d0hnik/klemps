@@ -21,5 +21,8 @@
       }
     }
   },
-  "postCreateCommand": "npm ci && npm --prefix client ci && cargo build --manifest-path api/Cargo.toml --locked"
+  "postCreateCommand": "npm ci && npm --prefix client ci && cargo build --manifest-path api/Cargo.toml --locked",
+  "mounts": [
+    "source=klemps-codex,target=/root/.codex,type=volume"
+  ],
 }

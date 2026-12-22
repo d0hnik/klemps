@@ -1,7 +1,11 @@
 use sqlx::PgPool;
 
 use crate::{
-    domain::ids::UserId,
+    db::{self, error::DbError},
+    domain::{
+        ids::UserId,
+        user::{AvatarId, Username},
+    },
     dto::user::{UpdateProfileRequest, UserDTO},
     error::ApiError,
 };
@@ -16,7 +20,10 @@ impl UserService {
     }
 
     pub async fn get_current_user(&self, user_id: UserId) -> Result<UserDTO, ApiError> {
-        todo!();
+        db::user::find_by_id(&self.pool, user_id)
+            .await?
+            .map(UserDTO::from)
+            .ok_or(ApiError::NotFound("User"))
     }
 
     pub async fn update_profile(
@@ -24,6 +31,17 @@ impl UserService {
         user_id: UserId,
         request: UpdateProfileRequest,
     ) -> Result<UserDTO, ApiError> {
-        todo!();
+        let username = request.username.map(Username::new).transpose()?;
+        let avatar_id = request.avatar_id.map(AvatarId::new).transpose()?;
+
+        let response = db::user::update_profile(&self.pool, user_id, username, avatar_id)
+            .await
+            .map_err(|e| match e {
+                DbError::NotFound => ApiError::NotFound("User"),
+                DbError::Conflict => ApiError::UsernameTaken,
+                other => other.into(),
+            })?;
+
+        Ok(UserDTO::from(response))
     }
 }
