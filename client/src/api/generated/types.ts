@@ -13,27 +13,6 @@ export interface AssignDrinksRequest {
 	allocations: DrinkAllocationDTO[];
 }
 
-export enum ErrorCode {
-	InvalidRequest = "INVALID_REQUEST",
-	Unauthorized = "UNAUTHORIZED",
-	Forbidden = "FORBIDDEN",
-	NotFound = "NOT_FOUND",
-	MethodNotAllowed = "METHOD_NOT_ALLOWED",
-	Conflict = "CONFLICT",
-	PayloadTooLarge = "PAYLOAD_TOO_LARGE",
-	RateLimited = "RATE_LIMITED",
-	InternalError = "INTERNAL_ERROR",
-}
-
-export interface ErrorBody {
-	code: ErrorCode;
-	message: string;
-}
-
-export interface ErrorResponse {
-	error: ErrorBody;
-}
-
 export interface HealthResponse {
 	status: string;
 }

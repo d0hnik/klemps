@@ -13,7 +13,6 @@ use crate::{
     error::ApiError,
     middleware::{
         cors::cors,
-        errors::errors,
         logger,
         rate_limit::{SharedStore, new_store, rate_limit},
     },
@@ -34,7 +33,6 @@ pub fn create_server(listener: TcpListener, config: Config, pool: PgPool) -> io:
             .app_data(query_config())
             .app_data(path_config())
             .wrap(cors(&config.cors_allowed_origins))
-            .wrap(errors())
             .wrap(logger())
             .configure(|cfg| configure_routes(cfg, limiter_store.clone(), &config.rate_limit))
             .default_service(to(not_found))

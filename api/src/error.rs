@@ -24,6 +24,8 @@ pub enum ApiError {
     PayloadTooLarge,
     #[error("Invalid Request")]
     InvalidRequest,
+    #[error("Rate limited")]
+    RateLimited,
 }
 
 impl ApiError {
@@ -35,6 +37,7 @@ impl ApiError {
             ApiError::InvalidAvatar(_) => "INVALID_AVATAR",
             ApiError::PayloadTooLarge => "PAYLOAD_TOO_LARGE",
             ApiError::InvalidRequest => "INVALID_REQUEST",
+            ApiError::RateLimited => "RATE_LIMITED",
         }
     }
 }
@@ -47,6 +50,7 @@ impl ResponseError for ApiError {
             ApiError::InvalidUsername(_) | ApiError::InvalidAvatar(_) => StatusCode::BAD_REQUEST,
             ApiError::PayloadTooLarge => StatusCode::BAD_REQUEST,
             ApiError::InvalidRequest => StatusCode::BAD_REQUEST,
+            ApiError::RateLimited => StatusCode::TOO_MANY_REQUESTS,
         }
     }
 
