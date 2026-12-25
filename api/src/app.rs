@@ -17,7 +17,7 @@ use crate::{
         rate_limit::{SharedStore, new_store, rate_limit},
     },
     resources::Resources,
-    routes::{health::health_routes, user::user_routes},
+    routes::{health::health_routes, user::user_routes, user_settings::user_settings_routes},
 };
 
 pub const MAX_JSON_BYTES: usize = 64 * 1024;
@@ -52,6 +52,7 @@ pub fn configure_routes(
                 scope("/v1")
                     .wrap(rate_limit(limits, limiter_store))
                     .service(user_routes())
+                    .service(user_settings_routes())
                     .default_service(to(not_found)),
             )
             .service(health_routes()),
