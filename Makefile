@@ -1,4 +1,4 @@
-.PHONY: run-api run-frontend build-api check-api test-api lint-api fmt-check-api types check-types test
+.PHONY: run-api run-frontend build-api check-api test-api lint-api fmt-check-api types check-types test test-db
 
 # Relative to api/, matching the build script's frontend path setting.
 KLEMPS_FRONTEND_DIR ?= ../client
@@ -29,6 +29,9 @@ fmt-check-api:
 
 types:
 	cd api && typeshare src --lang=typescript --output-file "$(KLEMPS_FRONTEND_DIR)/src/api/generated/types.ts"
+
+test-db:
+	bash api/tests/run-db.sh
 
 check-types: types
 	git -C api diff --exit-code -- "$(KLEMPS_FRONTEND_DIR)/src/api/generated/types.ts"

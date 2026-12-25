@@ -1,5 +1,7 @@
 use std::{env, net::IpAddr, str::FromStr};
 
+use crate::auth::AuthConfig;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RateLimitSettings {
     pub requests_per_window: usize,
@@ -13,6 +15,7 @@ pub struct Config {
     pub cors_allowed_origins: Vec<String>,
     pub rate_limit: RateLimitSettings,
     pub database_url: String,
+    pub auth_config: AuthConfig,
 }
 
 impl Config {
@@ -30,6 +33,7 @@ impl Config {
                 window_seconds: parse_env("RATE_LIMIT_WINDOW_SECONDS"),
             },
             database_url: required_env("DATABASE_URL"),
+            auth_config: AuthConfig::new(&required_env("SUPABASE_URL")),
         }
     }
 }

@@ -1,7 +1,7 @@
-use crate::domain::player::PlayerIdentity;
+use crate::domain::ids::UserId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DrinkAllocation {
-    pub recipient: PlayerIdentity,
+    pub user_id: UserId,
     pub amount: u16,
 }

@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use typeshare::typeshare;
 
-use crate::{domain::drink_allocation::DrinkAllocation, dto::player::PlayerIdentityDTO};
+use crate::domain::{drink_allocation::DrinkAllocation, ids::UserId};
 
 #[typeshare]
 #[derive(Debug, Deserialize)]
@@ -12,15 +12,15 @@ pub struct AssignDrinksRequest {
 #[typeshare]
 #[derive(Debug, Deserialize)]
 pub struct DrinkAllocationDTO {
-    pub recipient: PlayerIdentityDTO,
+    pub user_id: UserId,
     pub amount: u16,
 }
 
 impl From<DrinkAllocationDTO> for DrinkAllocation {
     fn from(value: DrinkAllocationDTO) -> Self {
         Self {
-            recipient: value.recipient.into(),
             amount: value.amount,
+            user_id: value.user_id,
         }
     }
 }

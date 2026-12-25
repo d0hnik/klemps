@@ -4,10 +4,10 @@ use std::{
     time::Instant,
 };
 
-use actix_web::{dev::ServiceRequest, http::header};
+use actix_web::{ResponseError, dev::ServiceRequest, http::header};
 use actix_web_ratelimit::{RateLimit, config::RateLimitConfig, store::RateLimitStore};
 
-use crate::{config::RateLimitSettings, dto::error::ErrorCode, error::ApiError};
+use crate::{config::RateLimitSettings, error::ApiError};
 
 pub type SharedStore = Arc<dyn RateLimitStore>;
 
@@ -75,12 +75,13 @@ pub fn rate_limit(settings: &RateLimitSettings, store: SharedStore) -> RateLimit
         .window_secs(settings.window_seconds)
         .id(client_ip)
         .exceeded(|_client_id, config, _request| {
-            actix_web::HttpResponse::TooManyRequests()
-                .insert_header((
-                    header::RETRY_AFTER,
-                    config.window_secs.as_secs().to_string(),
-                ))
-                .json(ApiError::new(ErrorCode::RateLimited).to_response())
+            let mut response = ApiError::RateLimited.error_response();
+
+            response
+                .headers_mut()
+                .insert(header::RETRY_AFTER, config.window_secs.as_secs().into());
+
+            response
         });
 
     RateLimit::new(config, store)

@@ -1,3 +1,6 @@
+use serde::Deserialize;
+use serde::Serialize;
+use typeshare::typeshare;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -9,20 +12,17 @@ impl GameId {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[typeshare]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(transparent)]
 pub struct UserId(Uuid);
 
 impl UserId {
     pub fn from_uuid(value: Uuid) -> Self {
         Self(value)
     }
-}
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct GuestId(Uuid);
-
-impl GuestId {
-    pub fn from_uuid(value: Uuid) -> Self {
-        Self(value)
+    pub fn as_uuid(&self) -> &Uuid {
+        &self.0
     }
 }

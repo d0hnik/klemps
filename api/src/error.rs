@@ -1,86 +1,105 @@
-use std::fmt;
-
 use actix_web::{HttpResponse, ResponseError, http::StatusCode};
+use serde::Serialize;
+use thiserror::Error;
 
-use crate::dto::error::{ErrorBody, ErrorCode, ErrorResponse};
+use crate::{
+    auth::AuthError,
+    db::error::DbError,
+    domain::user::{InvalidAvatarId, UsernameError},
+};
 
-#[derive(Debug, Clone, Copy)]
-pub struct ApiError {
-    pub code: ErrorCode,
+#[derive(Serialize)]
+struct ErrorResponse {
+    code: &'static str,
+    message: String,
+}
+
+#[derive(Debug, Error)]
+pub enum ApiError {
+    #[error("{0} not found")]
+    NotFound(&'static str),
+    #[error("Username already taken")]
+    UsernameTaken,
+    #[error("Username error: {0}")]
+    InvalidUsername(#[from] UsernameError),
+    #[error("Invalid avatar: {0}")]
+    InvalidAvatar(#[from] InvalidAvatarId),
+    #[error("Payload too large")]
+    PayloadTooLarge,
+    #[error("Invalid Request")]
+    InvalidRequest,
+    #[error("Rate limited")]
+    RateLimited,
+    #[error("Conflict")]
+    Conflict,
+    #[error("Internal server error")]
+    InternalServerError,
+    #[error("Service temporarily unavailable")]
+    ServiceUnavailable,
+    #[error("Unauthorized")]
+    Unauthorized,
 }
 
 impl ApiError {
-    pub const fn new(code: ErrorCode) -> Self {
-        Self { code }
-    }
-
-    pub const fn status(&self) -> StatusCode {
-        match self.code {
-            ErrorCode::InvalidRequest => StatusCode::BAD_REQUEST,
-            ErrorCode::Unauthorized => StatusCode::UNAUTHORIZED,
-            ErrorCode::Forbidden => StatusCode::FORBIDDEN,
-            ErrorCode::NotFound => StatusCode::NOT_FOUND,
-            ErrorCode::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
-            ErrorCode::Conflict => StatusCode::CONFLICT,
-            ErrorCode::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-            ErrorCode::RateLimited => StatusCode::TOO_MANY_REQUESTS,
-            ErrorCode::InternalError => StatusCode::INTERNAL_SERVER_ERROR,
-        }
-    }
-
-    pub const fn message(&self) -> &'static str {
-        match self.code {
-            ErrorCode::InvalidRequest => "Invalid request",
-            ErrorCode::Unauthorized => "Authentication required",
-            ErrorCode::Forbidden => "Access denied",
-            ErrorCode::NotFound => "Resource not found",
-            ErrorCode::MethodNotAllowed => "Method not allowed",
-            ErrorCode::Conflict => "Resource conflict",
-            ErrorCode::PayloadTooLarge => "Request body too large",
-            ErrorCode::RateLimited => "Too many requests",
-            ErrorCode::InternalError => "Internal server error",
-        }
-    }
-
-    pub fn from_status(status: StatusCode) -> Self {
-        let code = match status {
-            StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY => ErrorCode::InvalidRequest,
-            StatusCode::UNAUTHORIZED => ErrorCode::Unauthorized,
-            StatusCode::FORBIDDEN => ErrorCode::Forbidden,
-            StatusCode::NOT_FOUND => ErrorCode::NotFound,
-            StatusCode::METHOD_NOT_ALLOWED => ErrorCode::MethodNotAllowed,
-            StatusCode::CONFLICT => ErrorCode::Conflict,
-            StatusCode::PAYLOAD_TOO_LARGE => ErrorCode::PayloadTooLarge,
-            StatusCode::TOO_MANY_REQUESTS => ErrorCode::RateLimited,
-            _ => ErrorCode::InternalError,
-        };
-        Self::new(code)
-    }
-
-    pub fn to_response(self) -> ErrorResponse {
-        ErrorResponse {
-            error: ErrorBody {
-                code: self.code,
-                message: self.message().to_owned(),
-            },
+    fn code(&self) -> &'static str {
+        match self {
+            ApiError::NotFound(_) => "NOT_FOUND",
+            ApiError::UsernameTaken => "USERNAME_TAKEN",
+            ApiError::InvalidUsername(_) => "INVALID_USERNAME",
+            ApiError::InvalidAvatar(_) => "INVALID_AVATAR",
+            ApiError::PayloadTooLarge => "PAYLOAD_TOO_LARGE",
+            ApiError::InvalidRequest => "INVALID_REQUEST",
+            ApiError::RateLimited => "RATE_LIMITED",
+            ApiError::Conflict => "CONFLICT",
+            ApiError::InternalServerError => "INTERNAL_SERVER_ERROR",
+            ApiError::ServiceUnavailable => "SERVICE_UNAVAILABLE",
+            ApiError::Unauthorized => "UNAUTHORIZED",
         }
     }
 }
-
-impl fmt::Display for ApiError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.message())
-    }
-}
-
-impl std::error::Error for ApiError {}
 
 impl ResponseError for ApiError {
     fn status_code(&self) -> StatusCode {
-        self.status()
+        match self {
+            ApiError::NotFound(_) => StatusCode::NOT_FOUND,
+            ApiError::UsernameTaken => StatusCode::CONFLICT,
+            ApiError::InvalidUsername(_) | ApiError::InvalidAvatar(_) => StatusCode::BAD_REQUEST,
+            ApiError::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+            ApiError::InvalidRequest => StatusCode::BAD_REQUEST,
+            ApiError::RateLimited => StatusCode::TOO_MANY_REQUESTS,
+            ApiError::Conflict => StatusCode::CONFLICT,
+            ApiError::InternalServerError => StatusCode::INTERNAL_SERVER_ERROR,
+            ApiError::ServiceUnavailable => StatusCode::SERVICE_UNAVAILABLE,
+            ApiError::Unauthorized => StatusCode::UNAUTHORIZED,
+        }
     }
 
     fn error_response(&self) -> HttpResponse {
-        HttpResponse::build(self.status()).json(self.to_response())
+        HttpResponse::build(self.status_code()).json(ErrorResponse {
+            code: self.code(),
+            message: self.to_string(),
+        })
+    }
+}
+
+impl From<DbError> for ApiError {
+    fn from(value: DbError) -> Self {
+        match value {
+            DbError::NotFound => ApiError::NotFound("Resource"),
+            DbError::Conflict => ApiError::Conflict,
+            DbError::InvalidStoredData => ApiError::InternalServerError,
+            DbError::DatabaseUnavailable => ApiError::ServiceUnavailable,
+            DbError::Unexpected => ApiError::InternalServerError,
+        }
+    }
+}
+
+impl From<AuthError> for ApiError {
+    fn from(value: AuthError) -> Self {
+        match value {
+            AuthError::InvalidToken | AuthError::UnknownSigningKey => ApiError::Unauthorized,
+            AuthError::FetchKeys(_) => ApiError::ServiceUnavailable,
+            AuthError::InvalidSigningKey => ApiError::InternalServerError,
+        }
     }
 }

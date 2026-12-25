@@ -23,7 +23,7 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: 1.90.0
+          toolchain: 1.95.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
@@ -38,6 +38,13 @@ jobs:
         run: make lint-api
       - name: Test backend
         run: make test-api
+      - name: Setup PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql
+          echo "$(pg_config --bindir)" >> "$GITHUB_PATH"
+      - name: Test database
+        run: make test-db
       - name: Install frontend dependencies
         run: npm --prefix client ci
       - name: Build frontend

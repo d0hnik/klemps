@@ -4,5 +4,25 @@
     "dockerfile": "Dockerfile"
   },
   "forwardPorts": [5173],
-  "postCreateCommand": "npm ci && npm --prefix client ci && cargo build --manifest-path api/Cargo.toml --locked"
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer"
+      ],
+      "settings": {
+        "rust-analyzer.server.path": "/usr/local/cargo/bin/rust-analyzer",
+        "rust-analyzer.check.command": "clippy",
+        "rust-analyzer.checkOnSave": true,
+        "rust-analyzer.check.allTargets": true,
+        "[rust]": {
+          "editor.defaultFormatter": "rust-lang.rust-analyzer",
+          "editor.formatOnSave": true
+        }
+      }
+    }
+  },
+  "postCreateCommand": "npm ci && npm --prefix client ci && cargo build --manifest-path api/Cargo.toml --locked",
+  "mounts": [
+    "source=klemps-codex,target=/root/.codex,type=volume"
+  ],
 }
