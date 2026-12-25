@@ -36,7 +36,7 @@ impl TryFrom<UserSettingsRow> for UserSettings {
 pub async fn find_by_id(pool: &PgPool, user_id: UserId) -> Result<Option<UserSettings>, DbError> {
     let row = sqlx::query_as::<_, UserSettingsRow>(
         r#"
-        SELECT id, sound_enabled, music_enabled, user_language
+        SELECT user_id, sound_enabled, music_enabled, user_language
         FROM public.user_settings
         WHERE id = $1
         "#,
@@ -60,10 +60,10 @@ pub async fn update_user_settings(
         UPDATE public.user_settings
         SET
             sound_enabled = COALESCE($1, sound_enabled),
-            music_enabled = COALESCE($2, music_enabled)
+            music_enabled = COALESCE($2, music_enabled),
             user_language = COALESCE($3, user_language)
-        WHERE id = $4
-        RETURNING id, sound_enabled, music_enabled, user_language
+        WHERE user_id = $4
+        RETURNING user_id, sound_enabled, music_enabled, user_language
         "#,
     )
     .bind(sound_enabled)

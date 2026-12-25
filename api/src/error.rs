@@ -5,7 +5,10 @@ use thiserror::Error;
 use crate::{
     auth::AuthError,
     db::error::DbError,
-    domain::user::{InvalidAvatarId, UsernameError},
+    domain::{
+        user::{InvalidAvatarId, UsernameError},
+        user_settings::UserLanguageError,
+    },
 };
 
 #[derive(Serialize)]
@@ -38,6 +41,8 @@ pub enum ApiError {
     ServiceUnavailable,
     #[error("Unauthorized")]
     Unauthorized,
+    #[error("{0}")]
+    InvalideUserLanguage(#[from] UserLanguageError),
 }
 
 impl ApiError {
@@ -54,6 +59,7 @@ impl ApiError {
             ApiError::InternalServerError => "INTERNAL_SERVER_ERROR",
             ApiError::ServiceUnavailable => "SERVICE_UNAVAILABLE",
             ApiError::Unauthorized => "UNAUTHORIZED",
+            ApiError::InvalideUserLanguage(_) => "INVALID_USER_LANGUAGE",
         }
     }
 }
@@ -63,14 +69,13 @@ impl ResponseError for ApiError {
         match self {
             ApiError::NotFound(_) => StatusCode::NOT_FOUND,
             ApiError::UsernameTaken => StatusCode::CONFLICT,
-            ApiError::InvalidUsername(_) | ApiError::InvalidAvatar(_) => StatusCode::BAD_REQUEST,
             ApiError::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-            ApiError::InvalidRequest => StatusCode::BAD_REQUEST,
             ApiError::RateLimited => StatusCode::TOO_MANY_REQUESTS,
             ApiError::Conflict => StatusCode::CONFLICT,
             ApiError::InternalServerError => StatusCode::INTERNAL_SERVER_ERROR,
             ApiError::ServiceUnavailable => StatusCode::SERVICE_UNAVAILABLE,
             ApiError::Unauthorized => StatusCode::UNAUTHORIZED,
+            _ => StatusCode::BAD_REQUEST,
         }
     }
 
