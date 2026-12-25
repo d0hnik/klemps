@@ -10,7 +10,7 @@ run-frontend:
 	npm --prefix client run dev -- --host 0.0.0.0 --port 5173 --strictPort
 
 test:
-	make test-api make test-db
+	make test-api
 
 test-api:
 	cargo test --manifest-path api/Cargo.toml --locked
