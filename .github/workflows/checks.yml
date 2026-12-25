@@ -38,6 +38,8 @@ jobs:
         run: make lint-api
       - name: Test backend
         run: make test-api
+      - name: Test database
+        run: make test-db
       - name: Install frontend dependencies
         run: npm --prefix client ci
       - name: Build frontend
