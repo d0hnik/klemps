@@ -12,13 +12,18 @@
   },
   "dependencies": {
     "@fontsource/pixelify-sans": "^5.2.7",
+    "@marsidev/react-turnstile": "^1.7.0",
     "@nsmr/pixelart-react": "^2.0.0",
+    "@reduxjs/toolkit": "^2.17.0",
+    "@supabase/supabase-js": "^2.121.0",
     "@tabler/icons-react": "^3.43.0",
     "@tailwindcss/vite": "^4.2.4",
+    "@tanstack/react-query": "^5.108.9",
     "i18next": "^26.2.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-i18next": "^17.0.8",
+    "react-redux": "^9.3.3",
     "react-router-dom": "^7.16.0",
     "tailwindcss": "^4.2.4",
     "uuid": "^14.0.0"

@@ -4,8 +4,24 @@ import { GameSetupView } from "../views/GameSetup";
 import { GameView } from "../views/GamePage";
 import { Footer } from "./AppLayout/Footer";
 import { Header } from "./AppLayout/Header";
+import { useAuth } from "../auth/useAuth";
 
 export function App() {
+  const { user, isLoading, error, retry } = useAuth();
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  if (error || !user) {
+    return (
+      <div>
+        <p>{error ?? "User unavailable"}</p>
+        <button onClick={retry}>Retry</button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
