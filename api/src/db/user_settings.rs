@@ -11,7 +11,7 @@ use crate::{
 
 #[derive(Debug, sqlx::FromRow)]
 struct UserSettingsRow {
-    id: Uuid,
+    user_id: Uuid,
     sound_enabled: bool,
     music_enabled: bool,
     user_language: String,
@@ -25,7 +25,7 @@ impl TryFrom<UserSettingsRow> for UserSettings {
             UserLanguage::new(row.user_language).map_err(|_| DbError::InvalidStoredData)?;
 
         Ok(Self::new(
-            UserId::from_uuid(row.id),
+            UserId::from_uuid(row.user_id),
             row.sound_enabled,
             row.music_enabled,
             user_language,
@@ -38,7 +38,7 @@ pub async fn find_by_id(pool: &PgPool, user_id: UserId) -> Result<Option<UserSet
         r#"
         SELECT user_id, sound_enabled, music_enabled, user_language
         FROM public.user_settings
-        WHERE id = $1
+        WHERE user_id = $1
         "#,
     )
     .bind(user_id.as_uuid())
