@@ -1,8 +1,10 @@
 mod claims;
 mod error;
+mod session;
 mod verifier;
 
 pub use error::AuthError;
+pub use session::AuthenticatedUser;
 pub use verifier::JwtVerifier;
 
 #[derive(Clone, PartialEq, Eq)]

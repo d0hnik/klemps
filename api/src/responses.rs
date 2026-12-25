@@ -1,6 +1,6 @@
 use actix_web::{HttpRequest, HttpResponse, Responder, body::BoxBody};
 
-use crate::dto::health::HealthResponse;
+use crate::dto::{health::HealthResponse, user::UserDTO};
 
 macro_rules! impl_json_responder {
     ($($ty:ty),+ $(,)?) => {
@@ -16,4 +16,4 @@ macro_rules! impl_json_responder {
     };
 }
 
-impl_json_responder!(HealthResponse,);
+impl_json_responder!(HealthResponse, UserDTO);
