@@ -1,3 +1,7 @@
+import {
+  useGetUserSettingsQuery,
+  useUpdateUserSettingsMutation,
+} from "../../api/user_settings";
 import { SettingsRow } from "./SettingsRow";
 
 type SettingsModalProps = {
@@ -5,9 +9,21 @@ type SettingsModalProps = {
   onClose: () => void;
 };
 
+const toggleOptions = [
+  { label: "On", value: true },
+  { label: "Off", value: false },
+];
+
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
-  if (!open) {
-    return;
+  const { data: settings } = useGetUserSettingsQuery(undefined, {
+    skip: !open,
+  });
+
+  const [updateSettings, { isLoading: isUpdating }] =
+    useUpdateUserSettingsMutation();
+
+  if (!open || !settings) {
+    return null;
   }
 
   return (
@@ -17,7 +33,9 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
         flex items-center justify-center
         bg-black/60 px-4
       "
-      aria-label="Open settings"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-title"
       onClick={onClose}
     >
       <div
@@ -31,51 +49,52 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       >
         <div className="grid grid-cols-[1fr_auto_1fr] items-center mb-5">
           <div></div>
-          <div className="text-3xl text-bold">SETTINGS</div>
+          <h2 id="settings-title" className="text-3xl font-bold">
+            SETTINGS
+          </h2>
           <div className="flex justify-end">
-            <button type="button" onClick={onClose} className="cursor-pointer">
-              <p
-                className="
-                    text-white text-2xl
-                    bg-red-600 w-8 h-8
-                    flex justify-center items-center rounded
-                    border-2 border-[var(--color-panel)]
-            "
-              >
-                X
-              </p>
+            <button
+              type="button"
+              aria-label="Close settings"
+              onClick={onClose}
+              className="
+    flex h-8 w-8 items-center justify-center
+    cursor-pointer rounded border-2
+    border-[var(--color-panel)]
+    bg-red-600 text-2xl text-white
+  "
+            >
+              x
             </button>
           </div>
         </div>
         <div className="flex flex-col gap-5">
           <SettingsRow
-            label={"Sound"}
-            onClickFirst={function (): void {
-              throw new Error("Function not implemented.");
-            }}
-            onClickSecond={function (): void {
-              throw new Error("Function not implemented.");
-            }}
+            label="Sound"
+            value={settings.sound_enabled}
+            options={toggleOptions}
+            onChange={(value) => updateSettings({ sound_enabled: value })}
+            disabled={isUpdating}
           />
+
           <SettingsRow
-            label={"Music"}
-            onClickFirst={function (): void {
-              throw new Error("Function not implemented.");
-            }}
-            onClickSecond={function (): void {
-              throw new Error("Function not implemented.");
-            }}
+            label="Music"
+            value={settings.music_enabled}
+            options={toggleOptions}
+            onChange={(value) => updateSettings({ music_enabled: value })}
+            disabled={isUpdating}
           />
+
           <SettingsRow
-            label={"Language"}
-            onClickFirst={function (): void {
-              throw new Error("Function not implemented.");
-            }}
-            onClickSecond={function (): void {
-              throw new Error("Function not implemented.");
-            }}
-            firstButtonLabel="Eesti"
-            secondButtonLabel="English"
+            label="Language"
+            value={settings.user_language}
+            options={[
+              { label: "ET", value: "et" },
+              { label: "EN", value: "en" },
+              { label: "RU", value: "ru" },
+            ]}
+            onChange={(value) => updateSettings({ user_language: value })}
+            disabled={isUpdating}
           />
         </div>
       </div>

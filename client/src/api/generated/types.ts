@@ -22,9 +22,21 @@ export interface UpdateProfileRequest {
 	avatar_id?: number;
 }
 
+export interface UpdateUserSettingsRequest {
+	sound_enabled?: boolean;
+	music_enabled?: boolean;
+	user_language?: string;
+}
+
 export interface UserDTO {
 	user_id: UserId;
 	avatar_id: number;
 	username: string;
+}
+
+export interface UserSettingsDTO {
+	sound_enabled: boolean;
+	music_enabled: boolean;
+	user_language: string;
 }
 
