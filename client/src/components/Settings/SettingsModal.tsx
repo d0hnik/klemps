@@ -15,16 +15,14 @@ const toggleOptions = [
 ];
 
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
-  if (!open) {
-    return null;
-  }
-
-  const { data: settings } = useGetUserSettingsQuery();
+  const { data: settings } = useGetUserSettingsQuery(undefined, {
+    skip: !open,
+  });
 
   const [updateSettings, { isLoading: isUpdating }] =
     useUpdateUserSettingsMutation();
 
-  if (!settings) {
+  if (!open || !settings) {
     return null;
   }
 
